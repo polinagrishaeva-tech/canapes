@@ -1,0 +1,320 @@
+/* The page around the game: a full-screen game on phones, a portrait card with air around it on wide screens. */
+
+@font-face {
+  font-family: "Nunito";
+  font-weight: 900;
+  font-display: swap;
+  src: url("nunito-black.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Nunito";
+  font-weight: 700;
+  font-display: swap;
+  src: url("nunito-bold.woff2") format("woff2");
+}
+
+:root {
+  --navy: #12143A;
+  --navy-light: #2A2E78;
+  --pink: #FF335F;
+  --cream: #FFF8EE;
+  --gold: #FFD15C;
+  --frame-h: 100vh;
+}
+
+@supports (height: 100dvh) {
+  :root {
+    --frame-h: 100dvh;
+  }
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+  background: var(--navy);
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  font-family: "Nunito", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  font-weight: 700;
+  color: #fff;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+#page {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background:
+    radial-gradient(120% 80% at 50% 0%, #2A2E78 0%, rgba(42, 46, 120, 0) 60%),
+    radial-gradient(90% 60% at 50% 110%, #3A1F5C 0%, rgba(58, 31, 92, 0) 70%),
+    var(--navy);
+}
+
+/* The game always keeps a phone-like portrait shape: never wider than 9:16. */
+#frame {
+  position: relative;
+  flex: none;
+  height: var(--frame-h);
+  width: min(100vw, calc(var(--frame-h) * 9 / 16));
+  overflow: hidden;
+  background: var(--navy);
+  container-type: size;
+}
+
+#unity-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: var(--navy);
+  outline: none;
+  touch-action: none;
+}
+
+#caption {
+  display: none;
+}
+
+/* ---------- wide windows: desktop, tablets ---------- */
+
+@media (min-aspect-ratio: 3/4) and (min-height: 521px) {
+  :root {
+    --frame-h: min(calc(100vh - 96px), 1280px);
+  }
+
+  @supports (height: 100dvh) {
+    :root {
+      --frame-h: min(calc(100dvh - 96px), 1280px);
+    }
+  }
+
+  #frame {
+    border-radius: 28px;
+    box-shadow: 0 30px 80px rgba(4, 5, 28, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.07);
+  }
+
+  #caption {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin: 14px 16px 0;
+    font-size: 13px;
+    line-height: 1.35;
+    text-align: center;
+    color: rgba(255, 255, 255, 0.55);
+  }
+
+  #caption-controls {
+    color: rgba(255, 255, 255, 0.85);
+  }
+
+  #loading-note {
+    display: none;
+  }
+}
+
+@media (pointer: coarse) {
+  #caption-controls {
+    display: none;
+  }
+}
+
+/* ---------- loading screen ---------- */
+
+#loading,
+#problem {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  padding: 6% 8%;
+  text-align: center;
+  background:
+    radial-gradient(90% 55% at 50% 38%, #343A8A 0%, rgba(52, 58, 138, 0) 70%),
+    var(--navy);
+}
+
+#loading {
+  transition: opacity 0.45s ease, visibility 0s linear 0.45s;
+}
+
+.ready #loading,
+.failed #loading {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+#loading-art {
+  width: 62%;
+  max-width: 340px;
+  height: auto;
+  animation: bob 2.4s ease-in-out infinite;
+}
+
+#loading-title {
+  margin: 2% 0 0;
+  font-weight: 900;
+  font-size: 38px;
+  font-size: clamp(26px, 10.5cqw, 64px);
+  line-height: 1.02;
+  letter-spacing: -0.01em;
+  color: var(--cream);
+}
+
+#bar {
+  width: 70%;
+  max-width: 360px;
+  height: 14px;
+  margin-top: 7%;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.16);
+  overflow: hidden;
+}
+
+#bar-fill {
+  width: 6%;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #FF5C7F, var(--pink));
+  transition: width 0.3s ease-out;
+}
+
+#loading-text {
+  margin: 14px 0 0;
+  font-size: 17px;
+  font-size: clamp(14px, 4.4cqw, 22px);
+  color: rgba(255, 255, 255, 0.85);
+}
+
+#loading-note {
+  position: absolute;
+  left: 8%;
+  right: 8%;
+  bottom: max(18px, env(safe-area-inset-bottom));
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.35;
+  color: rgba(255, 255, 255, 0.5);
+}
+
+@keyframes bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-2.5%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #loading-art {
+    animation: none;
+  }
+}
+
+/* ---------- something went wrong ---------- */
+
+#problem[hidden] {
+  display: none;
+}
+
+#problem-title {
+  margin: 0;
+  font-weight: 900;
+  font-size: 28px;
+  font-size: clamp(22px, 8cqw, 40px);
+  line-height: 1.1;
+  color: var(--cream);
+}
+
+#problem-text {
+  max-width: 420px;
+  margin: 16px 0 0;
+  font-size: 16px;
+  font-size: clamp(14px, 4.4cqw, 20px);
+  line-height: 1.4;
+  color: rgba(255, 255, 255, 0.85);
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+#problem-retry {
+  margin-top: 28px;
+  padding: 14px 30px 16px;
+  border: 0;
+  border-radius: 999px;
+  font: inherit;
+  font-weight: 900;
+  font-size: 18px;
+  color: #fff;
+  background: var(--pink);
+  box-shadow: 0 6px 0 #C41F45;
+  cursor: pointer;
+}
+
+#problem-retry:active {
+  transform: translateY(3px);
+  box-shadow: 0 3px 0 #C41F45;
+}
+
+/* ---------- a phone held sideways ---------- */
+
+#rotate {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  background: var(--navy);
+  font-size: 20px;
+  font-weight: 900;
+  color: var(--cream);
+}
+
+#rotate p {
+  margin: 0;
+}
+
+.sideways #rotate {
+  display: flex;
+}
+
+#rotate-phone {
+  width: 54px;
+  height: 92px;
+  border: 5px solid var(--cream);
+  border-radius: 14px;
+  box-sizing: border-box;
+  animation: turn 2.2s ease-in-out infinite;
+}
+
+@keyframes turn {
+  0%, 20% { transform: rotate(-90deg); }
+  60%, 100% { transform: rotate(0deg); }
+}
+
+#noscript {
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: 40%;
+  z-index: 20;
+  margin: 0;
+  padding: 0 24px;
+  text-align: center;
+  font-size: 18px;
+}
