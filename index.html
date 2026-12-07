@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <title>Новогоднее застолье — новогодняя мини-игра</title>
+  <meta name="description" content="Соберите канапе для трёх гостей: ловите продукты шпажкой в порядке рецепта.">
+  <meta name="theme-color" content="#12143A">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Новогоднее застолье">
+  <meta property="og:description" content="Соберите канапе для трёх гостей: ловите продукты шпажкой в порядке рецепта.">
+  <meta property="og:image" content="TemplateData/cover.jpg">
+  <link rel="icon" type="image/png" sizes="64x64" href="TemplateData/favicon-64.png">
+  <link rel="apple-touch-icon" href="TemplateData/icon-180.png">
+  <link rel="preload" as="font" type="font/woff2" href="TemplateData/nunito-black.woff2" crossorigin>
+  <link rel="stylesheet" href="TemplateData/style.css">
+</head>
+<body>
+  <main id="page">
+    <div id="frame">
+      <canvas id="unity-canvas" tabindex="-1" aria-label="Игра «Новогоднее застолье»"></canvas>
+
+      <div id="loading" role="status" aria-live="polite">
+        <img id="loading-art" src="TemplateData/loading_art.png" alt="" width="512" height="512">
+        <h1 id="loading-title">Новогоднее<br>застолье</h1>
+        <div id="bar" aria-hidden="true"><div id="bar-fill"></div></div>
+        <p id="loading-text">Накрываем на стол…</p>
+        <p id="loading-note">Учебный концепт мини-игры.<br>Не является официальным продуктом Самоката.</p>
+      </div>
+
+      <div id="problem" role="alert" hidden>
+        <h2 id="problem-title">Игра не запустилась</h2>
+        <p id="problem-text"></p>
+        <button id="problem-retry" type="button">Обновить страницу</button>
+      </div>
+    </div>
+
+    <p id="caption">
+      <span id="caption-controls">Двигайте шпажку мышью или стрелками ← →</span>
+      <span id="caption-note">Учебный концепт мини-игры. Не является официальным продуктом Самоката.</span>
+    </p>
+  </main>
+
+  <div id="rotate" aria-hidden="true">
+    <div id="rotate-phone"></div>
+    <p>Поверните телефон вертикально</p>
+  </div>
+
+  <noscript><p id="noscript">Для игры нужен JavaScript.</p></noscript>
+
+  <script>
+    (function () {
+      var root = document.documentElement;
+      var canvas = document.getElementById("unity-canvas");
+      var barFill = document.getElementById("bar-fill");
+      var loadingText = document.getElementById("loading-text");
+      var problem = document.getElementById("problem");
+      var problemText = document.getElementById("problem-text");
+      var buildUrl = "Build";
+      var instance = null;
+      var failed = false;
+
+      function setProgress(value) {
+        var percent = Math.max(0, Math.min(1, value));
+        barFill.style.width = (6 + percent * 94).toFixed(1) + "%";
+        if (percent >= 0.9) loadingText.textContent = "Расставляем тарелки…";
+      }
+
+      function fail(text) {
+        if (failed) return;
+        failed = true;
+        problemText.textContent = text;
+        problem.hidden = false;
+        root.classList.add("failed");
+      }
+
+      // Unity calls this for warnings and errors that happen while the build is loading.
+      function showBanner(message, type) {
+        if (type === "error") fail("Что-то пошло не так при загрузке. Обновите страницу или откройте игру в другом браузере.");
+        if (window.console) console.log("[unity " + (type || "info") + "] " + message);
+      }
+
+      function hasWebGL2() {
+        try {
+          return !!document.createElement("canvas").getContext("webgl2");
+        } catch (e) {
+          return false;
+        }
+      }
+
+      document.getElementById("problem-retry").addEventListener("click", function () {
+        window.location.reload();
+      });
+
+      // The page must never scroll, zoom or show a context menu under the player's finger.
+      canvas.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+      document.addEventListener("gesturestart", function (e) { e.preventDefault(); });
+      document.addEventListener("dblclick", function (e) { e.preventDefault(); });
+
+      // A phone held sideways: cover the game and pause it.
+      var sideways = window.matchMedia("(orientation: landscape) and (max-height: 520px) and (pointer: coarse)");
+      function onSideways() {
+        root.classList.toggle("sideways", sideways.matches);
+        if (sideways.matches && instance) instance.SendMessage("GameRoot", "OnPageVisibility", 0);
+      }
+      if (sideways.addEventListener) sideways.addEventListener("change", onSideways);
+      else if (sideways.addListener) sideways.addListener(onSideways);
+      onSideways();
+
+      // How many picture pixels go into one page pixel: sharp on dense screens, but never more than two —
+      // the art has no more detail than that, and phones with ×3 screens would only draw slower.
+      // The ratio also changes after loading (browser zoom, a window dragged to another monitor), sometimes
+      // without any event, so it is checked twice a second.
+      function fitPixels() {
+        var ratio = Math.min(window.devicePixelRatio || 1, 2);
+        if (instance && instance.Module && instance.Module.devicePixelRatio !== ratio) instance.Module.devicePixelRatio = ratio;
+        return ratio;
+      }
+      window.addEventListener("resize", fitPixels);
+      window.setInterval(fitPixels, 500);
+
+      if (!hasWebGL2()) {
+        fail("Этому браузеру не хватает WebGL 2. Обновите браузер или откройте игру в свежем Chrome, Safari, Firefox или Яндекс Браузере.");
+        return;
+      }
+
+      var config = {
+        dataUrl: buildUrl + "/Web.data.unityweb",
+        frameworkUrl: buildUrl + "/Web.framework.js.unityweb",
+        codeUrl: buildUrl + "/Web.wasm.unityweb",
+        streamingAssetsUrl: "StreamingAssets",
+        companyName: "Kanapeshki",
+        productName: "Новогоднее застолье",
+        productVersion: "1.0.0",
+        showBanner: showBanner,
+        devicePixelRatio: fitPixels()
+      };
+
+      setProgress(0);
+      var script = document.createElement("script");
+      script.src = buildUrl + "/Web.loader.js";
+      script.onload = function () {
+        createUnityInstance(canvas, config, setProgress).then(function (unityInstance) {
+          instance = unityInstance;
+          window.unityInstance = unityInstance;
+          fitPixels();
+          setProgress(1);
+          root.classList.add("ready");
+          onSideways();
+        }).catch(function (error) {
+          if (window.console) console.error(error);
+          fail("Не получилось загрузить или запустить игру. Проверьте соединение и обновите страницу. Если не поможет, откройте игру в другом браузере.");
+        });
+      };
+      script.onerror = function () {
+        fail("Не удалось загрузить файлы игры. Проверьте соединение и обновите страницу.");
+      };
+      document.body.appendChild(script);
+    })();
+  </script>
+</body>
+</html>
